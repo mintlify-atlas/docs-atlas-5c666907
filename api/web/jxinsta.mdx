@@ -1,0 +1,205 @@
+---
+title: "JxInsta Web — main client class reference"
+description: "API reference for com.jxinsta.web.JxInsta — constructor, getInstance, getProfile, getFeedPosts, getFeedStories, postPicture, getPost, and search methods."
+---
+
+`JxInsta` is the primary entry point for the web module. It handles authentication, session management, and account-level actions such as posting media and searching for users. Every authenticated operation in the web module flows through an instance of this class.
+
+## Package
+
+```
+com.jxinsta.web.JxInsta
+```
+
+## Public fields
+
+<ResponseField name="username" type="String">
+  The username of the authenticated account.
+</ResponseField>
+
+<ResponseField name="password" type="String">
+  The password of the account. Only populated when the instance was created via the `JxInsta(username, password)` constructor; `null` when created via `getInstance`.
+</ResponseField>
+
+<ResponseField name="session" type="String">
+  The `sessionid` cookie value used to authenticate every request.
+</ResponseField>
+
+<ResponseField name="crsf" type="String">
+  The CSRF token attached to state-changing requests.
+</ResponseField>
+
+## Constructor
+
+### `JxInsta(String username, String password)`
+
+Logs into Instagram with the supplied credentials, performs the full browser-style login flow, and stores the resulting `sessionid` and CSRF token on the instance.
+
+```java
+JxInsta client = new JxInsta("my_username", "my_password");
+System.out.println("Session: " + client.session);
+```
+
+**Parameters**
+
+<ParamField path="username" type="String" required>
+  The Instagram username of the account to log into.
+</ParamField>
+
+<ParamField path="password" type="String" required>
+  The plaintext password for the account. The library encodes it in the `#PWD_INSTAGRAM_BROWSER` format before sending.
+</ParamField>
+
+**Throws**
+
+- `java.io.IOException` — if a network error occurs while making the login request.
+- `InstagramException` — if Instagram rejects the credentials or returns an unexpected response. Check `getReason()` for the specific failure category (e.g., `INCORRECT_PASSWORD`, `CHECKPOINT_REQUIRED`, `TWO_FACTOR_REQUIRED`).
+
+---
+
+## Static factory
+
+### `getInstance(String session, String crsf)`
+
+Creates a `JxInsta` instance from an existing, already-authenticated session. Use this to avoid logging in on every application start by persisting `session` and `crsf` between runs.
+
+```java
+JxInsta client = JxInsta.getInstance("sessionid_cookie_value", "csrf_token_value");
+```
+
+<ParamField path="session" type="String" required>
+  A valid `sessionid` cookie value obtained from a previous login or from the browser's developer tools.
+</ParamField>
+
+<ParamField path="crsf" type="String" required>
+  The CSRF token that pairs with the session.
+</ParamField>
+
+**Returns** — a new `JxInsta` instance ready to make authenticated requests.
+
+---
+
+## Methods
+
+### `getProfile(String username)`
+
+Fetches the public and private profile information for any Instagram user by username. Returns a `Profile` object that also exposes action methods such as `follow`, `block`, and `getPosts`.
+
+```java
+Profile profile = client.getProfile("instagram");
+System.out.println(profile.name + " — followers: " + profile.followers);
+```
+
+<ParamField path="username" type="String" required>
+  The Instagram username of the account to look up (without the `@` symbol).
+</ParamField>
+
+**Returns** — `com.jxinsta.web.endpoints.profile.Profile`
+
+**Throws** — `InstagramException`
+
+---
+
+### `getFeedPosts(String cursor)`
+
+Returns a `FeedPaginator` that pages through the authenticated user's home feed. Call `next()` to retrieve each batch of posts and `hasNext()` to check whether more pages remain.
+
+```java
+FeedPaginator paginator = client.getFeedPosts(null);
+while (paginator.hasNext()) {
+    List<Post> posts = paginator.next();
+    posts.forEach(p -> System.out.println(p.shortcode));
+}
+```
+
+<ParamField path="cursor" type="String">
+  Pagination cursor from a previous call. Pass `null` to start from the beginning of the feed.
+</ParamField>
+
+**Returns** — `com.jxinsta.web.paginators.FeedPaginator`
+
+---
+
+### `getFeedStories()`
+
+Fetches all active stories visible in the authenticated user's story tray. The return value is a list of arrays; each inner array holds all story frames for a single account.
+
+```java
+List<Story[]> stories = client.getFeedStories();
+for (Story[] userStories : stories) {
+    for (Story s : userStories) {
+        System.out.println(s);
+    }
+}
+```
+
+**Returns** — `List<Story[]>`
+
+**Throws** — `InstagramException`
+
+---
+
+### `postPicture(InputStream inputStream, String caption, boolean disableLikeAndComment)`
+
+Uploads a JPEG image and publishes it as a new Instagram post on the authenticated account.
+
+```java
+try (InputStream is = new FileInputStream("photo.jpg")) {
+    client.postPicture(is, "Hello from JxInsta!", false);
+}
+```
+
+<ParamField path="inputStream" type="InputStream" required>
+  A readable stream of the image data to upload.
+</ParamField>
+
+<ParamField path="caption" type="String" required>
+  The caption text for the new post.
+</ParamField>
+
+<ParamField path="disableLikeAndComment" type="boolean" required>
+  When `true`, likes and comments are disabled on the new post. Equivalent to toggling "Turn off commenting" in the app.
+</ParamField>
+
+**Returns** — `void`
+
+**Throws** — `java.io.IOException`, `InstagramException`
+
+---
+
+### `getPost(String url)`
+
+Resolves a post URL to a `Post` object. Internally extracts the shortcode from the URL, converts it to a numeric media ID, and fetches full post data.
+
+```java
+Post post = client.getPost("https://www.instagram.com/p/ABC123/");
+System.out.println(post.caption);
+post.like();
+```
+
+<ParamField path="url" type="String" required>
+  The full URL of the Instagram post, e.g. `https://www.instagram.com/p/CODE/`.
+</ParamField>
+
+**Returns** — `com.jxinsta.web.endpoints.post.Post`
+
+**Throws** — `InstagramException`
+
+---
+
+### `search(String username)`
+
+Searches Instagram for accounts whose usernames start with the given query string. Returns a map of username → profile picture URL for display in autocomplete or search UIs.
+
+```java
+Map<String, String> results = client.search("nat");
+results.forEach((user, pic) -> System.out.println(user + " -> " + pic));
+```
+
+<ParamField path="username" type="String" required>
+  The username prefix to search for.
+</ParamField>
+
+**Returns** — `Map<String, String>` where each key is a username and each value is that user's profile picture URL.
+
+**Throws** — `InstagramException`

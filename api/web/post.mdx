@@ -1,0 +1,137 @@
+---
+title: "Web Post and PostData class reference"
+description: "API reference for com.jxinsta.web.Post and PostData — fields for id, shortcode, caption, and methods like like, dislike, comment, likers, and getComments."
+---
+
+The web module represents Instagram media with two classes. `PostData` is a read-only value object populated from the API response. `Post` extends it with authenticated methods for liking, commenting, and enumerating users who liked the post.
+
+## Package
+
+```
+com.jxinsta.web.endpoints.post
+```
+
+---
+
+## PostData
+
+`PostData` is the base data class for Instagram media. It is returned directly by `PublicAPIs.getPosts` and `PublicAPIs.getPostInfo`, and acts as the superclass of `Post`.
+
+### Fields
+
+<ResponseField name="id" type="String">
+  The unique numeric media ID (Instagram's internal primary key for the post).
+</ResponseField>
+
+<ResponseField name="shortcode" type="String">
+  The short alphanumeric code that appears in the post URL, e.g. `ABC123` in `instagram.com/p/ABC123/`.
+</ResponseField>
+
+<ResponseField name="caption" type="String">
+  The caption text of the post. May be `null` if the post has no caption.
+</ResponseField>
+
+<ResponseField name="mediaType" type="Post.MEDIA_TYPE">
+  The type of media content. One of `IMAGE`, `VIDEO`, or `CAROUSEL`.
+</ResponseField>
+
+<ResponseField name="download_url" type="String[]">
+  Array of direct media URLs. For `IMAGE` and `VIDEO` posts the array contains a single entry. For `CAROUSEL` posts each index corresponds to one slide, in order.
+</ResponseField>
+
+<ResponseField name="likes" type="int">
+  The number of likes the post has received.
+</ResponseField>
+
+<ResponseField name="comments" type="int">
+  The total number of comments on the post.
+</ResponseField>
+
+### `Post.MEDIA_TYPE` enum
+
+| Constant   | Description                               |
+| ---------- | ----------------------------------------- |
+| `IMAGE`    | A single static image.                    |
+| `VIDEO`    | A single video clip.                      |
+| `CAROUSEL` | A multi-item slideshow of images or videos. |
+
+---
+
+## Post
+
+`Post` extends `PostData` and is returned by `JxInsta.getPost`. It carries a live session internally and exposes methods that perform actions against the post on Instagram.
+
+### `like()`
+
+Likes the post on behalf of the authenticated user.
+
+```java
+Post post = client.getPost("https://www.instagram.com/p/ABC123/");
+post.like();
+```
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`
+
+---
+
+### `dislike()`
+
+Removes the authenticated user's like from the post (equivalent to "unliking").
+
+```java
+post.dislike();
+```
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`
+
+---
+
+### `likers()`
+
+Fetches the usernames of all accounts that have liked the post.
+
+```java
+List<String> users = post.likers();
+users.forEach(System.out::println);
+```
+
+**Returns** — `List<String>` of usernames.
+
+**Throws** — `InstagramException`
+
+---
+
+### `getComments()`
+
+Returns a `CommentPaginator` for the post's comments. Call `next()` repeatedly until `hasNext()` returns `false`.
+
+```java
+CommentPaginator pager = post.getComments();
+while (pager.hasNext()) {
+    pager.next().forEach(c -> System.out.println(c));
+}
+```
+
+**Returns** — `com.jxinsta.web.paginators.CommentPaginator`
+
+---
+
+### `comment(String comment)`
+
+Posts a text comment on this post as the authenticated user.
+
+```java
+post.comment("Great shot!");
+```
+
+<ParamField path="comment" type="String" required>
+  The text content of the comment to post.
+</ParamField>
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`

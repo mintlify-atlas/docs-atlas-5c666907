@@ -1,97 +1,60 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "JxInsta: Java library for Instagram Private API"
+description: "JxInsta is an object-oriented Java library for automating Instagram — no official API tokens required. Build bots, scrape data, and create Instagram apps."
 ---
 
-## Setting up
+JxInsta is a lightweight, object-oriented Java library that wraps Instagram's private API. It gives you programmatic access to profiles, posts, direct messages, stories, and more — without needing an official API token. The library ships as two independent modules: **Mobile** (token-based, supports DMs) and **Web** (session/cookie-based, includes public endpoints and hashtag search).
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Add JxInsta to your Gradle or Maven project in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Authenticate, fetch a profile, and interact with posts in a few lines of code
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="API Reference" icon="code" href="/api/mobile/jxinsta">
+    Explore the full Mobile and Web API surface with parameters and return types
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Guides" icon="book-open" href="/guides/profiles">
+    Detailed how-to guides for profiles, posts, DMs, stories, and more
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Choose your module
 
-Everything you need to create world-class documentation.
+JxInsta ships two Gradle/Maven artifacts. Pick the one that fits your use case:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Mobile API" icon="mobile" href="/api/mobile/jxinsta">
+    Authenticates with a bearer token. Supports direct messages, feed, stories, posts, and social actions.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Web API" icon="globe" href="/api/web/jxinsta">
+    Authenticates with session cookies. Includes public (no-login) endpoints and hashtag search.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Get started in three steps
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Add the dependency">
+    Add the JitPack repository and your chosen module (`mobile` or `web`) to your Gradle or Maven build file.
+  </Step>
+  <Step title="Authenticate">
+    Create a `JxInsta` instance with your Instagram username and password, or reuse a saved token/session for subsequent runs.
+  </Step>
+  <Step title="Start building">
+    Fetch profiles, post pictures, send messages, scrape followers, or search hashtags — all in a few lines of Java.
+  </Step>
+</Steps>
+
+```java Quickstart example
+// Mobile API
+JxInsta insta = new JxInsta("username", "password");
+Profile profile = insta.getProfile("someuser");
+profile.follow();
+System.out.println("Bio: " + profile.biography);
+```
+
+<Note>
+  JxInsta uses Instagram's private (undocumented) API. Follow Instagram's usage limits and add human-like delays between requests to avoid account checkpoints. See [Rate Limits](/best-practices/rate-limits) for guidance.
+</Note>

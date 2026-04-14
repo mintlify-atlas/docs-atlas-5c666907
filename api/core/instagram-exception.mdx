@@ -1,0 +1,207 @@
+---
+title: "InstagramException — error handling class reference"
+description: "API reference for InstagramException in JxInsta — getReason() and all Reasons enum values covering auth, rate limiting, content errors, and network failures."
+---
+
+`InstagramException` is the single checked exception type thrown throughout both the web and mobile modules. Every API method that communicates with Instagram declares `throws InstagramException`. Rather than relying on exception messages alone, the library maps each failure mode to a member of the `Reasons` enum, allowing call sites to branch on the type of failure without parsing strings.
+
+## Package
+
+```
+com.jxinsta.mobile.InstagramException
+```
+
+The same class is mirrored at `com.jxinsta.web.InstagramException` in the web module.
+
+---
+
+## Constructor
+
+### `InstagramException(String message, Reasons reasons)`
+
+Creates a new exception with a descriptive message and a categorised reason.
+
+<ParamField path="message" type="String" required>
+  Human-readable description of the error, typically prefixed with a key such as `"BadPassword: "` followed by the raw JSON from Instagram.
+</ParamField>
+
+<ParamField path="reasons" type="Reasons" required>
+  The `Reasons` enum constant that categorises the failure.
+</ParamField>
+
+---
+
+## Static factory
+
+### `wrap(JSONObject lastJson, int statusCode)`
+
+Inspects an Instagram error response and maps it to the most specific `Reasons` constant. This is used internally throughout the library; you do not normally call it directly, but it is part of the public API.
+
+```java
+// Internal usage pattern:
+throw InstagramException.wrap(responseJson, response.code());
+```
+
+<ParamField path="lastJson" type="JSONObject" required>
+  The JSON body returned by Instagram's API in the error response.
+</ParamField>
+
+<ParamField path="statusCode" type="int" required>
+  The HTTP status code of the response (e.g. `400`, `403`, `429`).
+</ParamField>
+
+**Returns** — a fully constructed `InstagramException` with an appropriate `Reasons` value.
+
+---
+
+## Methods
+
+### `getReason()`
+
+Returns the categorised reason for the exception.
+
+```java
+try {
+    client.getProfile("someuser");
+} catch (InstagramException e) {
+    if (e.getReason() == InstagramException.Reasons.PRIVATE_ACCOUNT) {
+        System.out.println("This account is private.");
+    } else {
+        throw e;
+    }
+}
+```
+
+**Returns** — `InstagramException.Reasons`
+
+---
+
+## Reasons enum
+
+All constants are members of `InstagramException.Reasons`.
+
+### Authentication
+
+<ResponseField name="INVALID_CREDENTIAL" type="Reasons">
+  The credentials provided are not valid. Covers cases where the combination of username and password is rejected at the account level.
+</ResponseField>
+
+<ResponseField name="INVALID_LOGIN_TYPE" type="Reasons">
+  Instagram rejected the login attempt because the login method is not permitted for this account type.
+</ResponseField>
+
+<ResponseField name="INCORRECT_PASSWORD" type="Reasons">
+  The password is wrong. Also raised when Instagram suspects the IP is on a block list — the exception message includes a suggestion to change IP address.
+</ResponseField>
+
+<ResponseField name="INCORRECT_USERNAME" type="Reasons">
+  The supplied username does not match any Instagram account.
+</ResponseField>
+
+<ResponseField name="LOGIN_EXPIRED" type="Reasons">
+  The session has expired or been invalidated. Re-authenticate to obtain a fresh session.
+</ResponseField>
+
+<ResponseField name="CHECKPOINT_REQUIRED" type="Reasons">
+  Instagram requires the user to complete a security challenge (e.g. email/SMS verification) before the action can proceed.
+</ResponseField>
+
+<ResponseField name="TWO_FACTOR_REQUIRED" type="Reasons">
+  Two-factor authentication is enabled on the account and must be satisfied before login completes.
+</ResponseField>
+
+<ResponseField name="CSRF_AUTHENTICATION_FAILED" type="Reasons">
+  The CSRF token attached to the request was missing, expired, or did not match.
+</ResponseField>
+
+<ResponseField name="UNKNOWN_LOGIN_ERROR" type="Reasons">
+  An unrecognised error occurred specifically during the login flow.
+</ResponseField>
+
+---
+
+### Rate limiting
+
+<ResponseField name="RATE_LIMITED" type="Reasons">
+  Too many requests were sent in a short period ("Please wait a few minutes"). Back off and retry after a delay.
+</ResponseField>
+
+<ResponseField name="THROTTLED" type="Reasons">
+  HTTP 429 response. The server is actively throttling requests from this client.
+</ResponseField>
+
+---
+
+### Content and targeting
+
+<ResponseField name="FORBIDDEN" type="Reasons">
+  HTTP 403 — the session does not have permission to perform the requested action.
+</ResponseField>
+
+<ResponseField name="FEEDBACK_REQUIRED" type="Reasons">
+  Instagram requires explicit user feedback or acknowledgement before the action can proceed (HTTP 400, `feedback_required` message).
+</ResponseField>
+
+<ResponseField name="SENTRY_BLOCK" type="Reasons">
+  The account or IP has been flagged by Instagram's Sentry system and is blocked from performing this action.
+</ResponseField>
+
+<ResponseField name="VIDEO_TOO_LONG" type="Reasons">
+  The video submitted for upload exceeds Instagram's maximum allowed duration.
+</ResponseField>
+
+<ResponseField name="PRIVATE_ACCOUNT" type="Reasons">
+  The target account is private and the authenticated user is not an approved follower.
+</ResponseField>
+
+<ResponseField name="INVALID_TARGET_USER" type="Reasons">
+  The user ID supplied as the target of an action does not correspond to a valid account.
+</ResponseField>
+
+<ResponseField name="INVALID_MEDIA_ID" type="Reasons">
+  The media ID provided does not refer to any known post.
+</ResponseField>
+
+<ResponseField name="MEDIA_UNAVAILABLE" type="Reasons">
+  The requested media has been deleted, made private, or is otherwise not accessible.
+</ResponseField>
+
+<ResponseField name="USER_NOT_FOUND" type="Reasons">
+  The specified user could not be found (e.g. when fetching followers for a non-existent account).
+</ResponseField>
+
+<ResponseField name="PROXY_ADDRESS_BLOCKED" type="Reasons">
+  Instagram has blocked the IP address of the proxy being used. Replace the proxy with a private, non-shared address.
+</ResponseField>
+
+---
+
+### Network and protocol
+
+<ResponseField name="IO" type="Reasons">
+  A low-level network I/O error occurred (e.g. connection refused, socket timeout, DNS failure).
+</ResponseField>
+
+<ResponseField name="PARSING_FAILED" type="Reasons">
+  The response body could not be parsed as valid JSON, typically indicating an unexpected HTML error page.
+</ResponseField>
+
+<ResponseField name="BAD_REQUEST" type="Reasons">
+  A malformed or otherwise invalid request was sent to the server (HTTP 400 fallback when no more specific reason can be determined).
+</ResponseField>
+
+<ResponseField name="NOT_FOUND" type="Reasons">
+  HTTP 404 — the requested API endpoint does not exist or the resource was not found.
+</ResponseField>
+
+<ResponseField name="REQUEST_TIMEOUT" type="Reasons">
+  HTTP 408 — the server did not receive a complete request within the timeout window.
+</ResponseField>
+
+---
+
+### Catch-all
+
+<ResponseField name="UNKNOWN" type="Reasons">
+  The error could not be mapped to any of the specific categories above. Inspect `getMessage()` for the raw response details.
+</ResponseField>

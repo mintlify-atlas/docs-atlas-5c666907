@@ -1,80 +1,172 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with JxInsta"
+description: "Learn how to authenticate with Instagram, fetch a profile, follow a user, and post a picture using JxInsta in under 10 lines of Java."
 ---
 
-## Get started in three steps
+JxInsta lets you interact with Instagram programmatically using either the Mobile module (bearer token) or the Web module (session cookies). This quickstart walks you through adding the dependency, authenticating, and performing your first actions — from fetching a profile to posting a picture.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+- Java 21 or later
+- Gradle or Maven build system
+- An Instagram account (username and password)
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Steps>
+  <Step title="Add the dependency">
+    Add the JitPack repository and the JxInsta module to your build file. Choose `mobile` for DM support or `web` for session-based access and public endpoints.
 
-### Step 2: Deploy your changes
+    <Tabs>
+      <Tab title="Gradle (Mobile)">
+        ```groovy settings.gradle
+        dependencyResolutionManagement {
+            repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+            repositories {
+                mavenCentral()
+                maven { url 'https://jitpack.io' }
+            }
+        }
+        ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+        ```groovy build.gradle
+        dependencies {
+            implementation 'com.github.Errorxcode.jxinsta:mobile:2.0'
+        }
+        ```
+      </Tab>
+      <Tab title="Gradle (Web)">
+        ```groovy settings.gradle
+        dependencyResolutionManagement {
+            repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+            repositories {
+                mavenCentral()
+                maven { url 'https://jitpack.io' }
+            }
+        }
+        ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+        ```groovy build.gradle
+        dependencies {
+            implementation 'com.github.Errorxcode.jxinsta:web:2.0'
+        }
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Authenticate">
+    Create a `JxInsta` instance with your username and password. After login, save the credential for reuse to avoid repeated logins.
 
-### Step 3: Go live
+    <Tabs>
+      <Tab title="Mobile">
+        ```java
+        import com.jxinsta.mobile.JxInsta;
+        import com.jxinsta.mobile.InstagramException;
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+        try {
+            JxInsta insta = new JxInsta("your_username", "your_password");
+            // Save insta.token for future runs
+            System.out.println("Token: " + insta.token);
+        } catch (InstagramException e) {
+            System.err.println("Login failed: " + e.getReason());
+        } catch (IOException e) {
+            System.err.println("Network error: " + e.getMessage());
+        }
+        ```
 
-## Next steps
+        To reuse an existing token:
+        ```java
+        JxInsta insta = JxInsta.getInstance("your_saved_token");
+        ```
+      </Tab>
+      <Tab title="Web">
+        ```java
+        import com.jxinsta.web.JxInsta;
+        import com.jxinsta.web.InstagramException;
 
-Now that you have your docs running, explore these key features:
+        try {
+            JxInsta insta = new JxInsta("your_username", "your_password");
+            // Save insta.session and insta.crsf for future runs
+            System.out.println("Session: " + insta.session);
+        } catch (InstagramException e) {
+            System.err.println("Login failed: " + e.getReason());
+        } catch (IOException e) {
+            System.err.println("Network error: " + e.getMessage());
+        }
+        ```
+
+        To reuse an existing session:
+        ```java
+        JxInsta insta = JxInsta.getInstance("your_session_id", "your_csrf_token");
+        ```
+      </Tab>
+    </Tabs>
+
+    <Tip>
+      Save `insta.token` (Mobile) or `insta.session` + `insta.crsf` (Web) to a file after first login. Reuse them with `getInstance()` to skip the login request on subsequent runs. See [Session Caching](/authentication/session-caching).
+    </Tip>
+  </Step>
+
+  <Step title="Fetch a profile">
+    Call `getProfile()` with any Instagram username to retrieve profile data and perform social actions.
+
+    ```java
+    import com.jxinsta.mobile.endpoints.profile.Profile;
+
+    Profile profile = insta.getProfile("someusername");
+    System.out.println("Name: " + profile.name);
+    System.out.println("Bio: " + profile.biography);
+    System.out.println("Followers: " + profile.followers);
+    System.out.println("Private: " + profile.isPrivate);
+
+    // Follow the user
+    profile.follow();
+    ```
+  </Step>
+
+  <Step title="Post a picture">
+    Upload an image to Instagram using an `InputStream`. Optionally disable likes and comments.
+
+    ```java
+    import java.io.FileInputStream;
+
+    try (FileInputStream fis = new FileInputStream("photo.jpg")) {
+        insta.postPicture(fis, "My first post via JxInsta!", false);
+        System.out.println("Posted successfully.");
+    } catch (InstagramException e) {
+        System.err.println("Post failed: " + e.getReason());
+    }
+    ```
+  </Step>
+
+  <Step title="Handle errors">
+    All Instagram API calls throw `InstagramException`. Use `getReason()` to respond to specific failure types.
+
+    ```java
+    try {
+        Profile profile = insta.getProfile("someuser");
+        profile.follow();
+    } catch (InstagramException e) {
+        switch (e.getReason()) {
+            case RATE_LIMITED, THROTTLED -> System.out.println("Slow down — rate limited");
+            case CHECKPOINT_REQUIRED -> System.out.println("Instagram challenge required");
+            case PRIVATE_ACCOUNT -> System.out.println("Account is private");
+            case LOGIN_EXPIRED -> System.out.println("Session expired, re-login needed");
+            default -> System.err.println("Error: " + e.getMessage());
+        }
+    }
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  JxInsta uses Instagram's private API. Add at least a 5-second delay between requests to avoid detection. See [Rate Limits](/best-practices/rate-limits) for guidance.
+</Warning>
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Authentication guide" icon="key" href="/authentication/login">
+    Learn more about login options, 2FA, and session reuse
+  </Card>
+  <Card title="Error handling" icon="triangle-exclamation" href="/best-practices/error-handling">
+    Handle every InstagramException reason code
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

@@ -1,0 +1,148 @@
+---
+title: "PublicAPIs — unauthenticated Instagram endpoints"
+description: "API reference for com.jxinsta.web.PublicAPIs — four static methods for fetching post info, profile info, user posts, and hashtag results without authentication."
+---
+
+`PublicAPIs` exposes four static methods that call Instagram's unauthenticated endpoints. No login is required, which makes these methods ideal for read-only integrations, bots that only display content, or situations where storing credentials is not practical. Because these requests do not carry a session cookie, Instagram enforces stricter rate limits than authenticated endpoints — particularly on `getProfileInfo`.
+
+## Package
+
+```
+com.jxinsta.web.endpoints.PublicAPIs
+```
+
+---
+
+## Methods
+
+### `getPostInfo(String url)`
+
+Fetches read-only metadata for any public Instagram post by its URL. The returned `PostData` object cannot be used to perform actions (like, comment, etc.); use `JxInsta.getPost` for interactive operations.
+
+```java
+PostData data = PublicAPIs.getPostInfo("https://www.instagram.com/p/ABC123/");
+System.out.println(data.caption);
+System.out.println(data.likes);
+System.out.println(data.download_url[0]);
+```
+
+<ParamField path="url" type="String" required>
+  Full URL of the Instagram post, e.g. `https://www.instagram.com/p/CODE/`. The shortcode is extracted automatically.
+</ParamField>
+
+**Returns** — `com.jxinsta.web.endpoints.post.PostData`
+
+**Throws** — `InstagramException`
+
+---
+
+### `getProfileInfo(String username)`
+
+Fetches public profile information for a user without requiring authentication.
+
+<Warning>
+  This endpoint has strict rate limits enforced by Instagram. Repeated calls in a short window will result in an `InstagramException` with reason `RATE_LIMITED` or `THROTTLED`. Avoid polling this method in tight loops.
+</Warning>
+
+```java
+ProfileData profile = PublicAPIs.getProfileInfo("instagram");
+System.out.println(profile.name);
+System.out.println(profile.biography);
+System.out.println(profile.followers);
+```
+
+<ParamField path="username" type="String" required>
+  The Instagram username to look up (without `@`).
+</ParamField>
+
+**Returns** — `com.jxinsta.web.endpoints.profile.ProfileData`
+
+**Throws** — `InstagramException`
+
+---
+
+### `getPosts(String pk, int count, String cursor)`
+
+Fetches a page of posts for a given user, identified by their numeric ID (`pk`). Use `ProfileData.pk` to obtain the numeric ID first.
+
+```java
+ProfileData profile = PublicAPIs.getProfileInfo("instagram");
+List<PostData> posts = PublicAPIs.getPosts(profile.pk, 12, null);
+posts.forEach(p -> System.out.println(p.shortcode + " — " + p.likes + " likes"));
+
+// fetch the next page (requires the cursor from a paginator or prior response)
+```
+
+<ParamField path="pk" type="String" required>
+  The numeric user ID of the account whose posts to fetch.
+</ParamField>
+
+<ParamField path="count" type="int" required>
+  Number of posts to request in this page. Instagram may return fewer results than requested.
+</ParamField>
+
+<ParamField path="cursor" type="String">
+  Pagination cursor (`after`) for fetching subsequent pages. Pass `null` to start at the most recent post.
+</ParamField>
+
+**Returns** — `List<com.jxinsta.web.endpoints.post.PostData>`
+
+**Throws** — `InstagramException`
+
+---
+
+### `hashtagSearch(String tag, String after)`
+
+Returns a `HashtagPaginator` that pages through posts associated with a given hashtag. Each call to `next()` returns up to 29 `HashtagPost` records.
+
+```java
+HashtagPaginator pager = PublicAPIs.hashtagSearch("travel", null);
+while (pager.hasNext()) {
+    List<HashtagPost> results = pager.next();
+    results.forEach(hp -> System.out.println(hp.username() + ": " + hp.shortcode()));
+}
+```
+
+<ParamField path="tag" type="String" required>
+  The hashtag to search for, without the `#` character (e.g. `"travel"` not `"#travel"`).
+</ParamField>
+
+<ParamField path="after" type="String">
+  Pagination cursor from a previous `HashtagPaginator` page. Pass `null` to start from the beginning.
+</ParamField>
+
+**Returns** — `com.jxinsta.web.paginators.HashtagPaginator`
+
+---
+
+## HashtagPost record
+
+Each item yielded by `HashtagPaginator.next()` is a `HashtagPost` Java record with the following components.
+
+<ResponseField name="shortcode" type="String">
+  The shortcode of the post (the `CODE` part of `instagram.com/p/CODE/`).
+</ResponseField>
+
+<ResponseField name="id" type="String">
+  The numeric media ID of the post.
+</ResponseField>
+
+<ResponseField name="caption" type="String">
+  The post caption text.
+</ResponseField>
+
+<ResponseField name="username" type="String">
+  The username of the account that published the post.
+</ResponseField>
+
+<ResponseField name="displayPicture" type="String">
+  URL of the post's display/thumbnail image (`display_uri`).
+</ResponseField>
+
+<ResponseField name="views" type="long">
+  The view count of the post (`play_count` in the API response).
+</ResponseField>
+
+<ResponseField name="downloadUrl" type="String">
+  Direct URL to the first video version of the post.
+</ResponseField>

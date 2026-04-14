@@ -1,0 +1,190 @@
+---
+title: 'Mobile Post and PostData class reference'
+description: 'API reference for com.jxinsta.mobile.Post and PostData — id, shortcode, caption, likes fields and like, dislike, comment, likers, getComments action methods.'
+---
+
+`PostData` is the data carrier populated from the Instagram mobile API JSON for a single media item. `Post` extends `PostData`, adds an auth token, and exposes action methods — liking, disliking, commenting, retrieving likers, and paginating comments. You obtain a `Post` from `JxInsta.getPost(url)` or via a `FeedPaginator`. The `Post.MEDIA_TYPE` enum identifies whether the item is an image, video, or carousel album.
+
+---
+
+## `Post.MEDIA_TYPE` enum
+
+The `MEDIA_TYPE` enum reflects the `media_type` integer returned by the mobile API. It is stored in `PostData.mediaType`.
+
+| Constant | API value | Description |
+|---|---|---|
+| `IMAGE` | `1` | A single still image post. |
+| `VIDEO` | `2` | A video or Reel post. |
+| `CAROUSEL` | `8` | A carousel album containing multiple images or videos. |
+
+```java Post.java
+Post post = client.getPost("https://www.instagram.com/p/ABC123xyz/");
+if (post.mediaType == Post.MEDIA_TYPE.CAROUSEL) {
+    System.out.println("Carousel with " + post.download_url.length + " items");
+}
+```
+
+---
+
+## `PostData` fields
+
+`PostData` is populated by the `PostData(JSONObject postData)` constructor, which parses the raw API response.
+
+<ResponseField name="id" type="String">
+  The numeric media ID, resolved from `pk` or `id` in the API response. Used as the identifier for all action endpoints.
+</ResponseField>
+
+<ResponseField name="shortcode" type="String">
+  The URL-safe shortcode for the post, sourced from the `code` field. Appears in the post URL as `/p/<shortcode>/`.
+</ResponseField>
+
+<ResponseField name="mediaType" type="Post.MEDIA_TYPE">
+  The media type of the post — one of `IMAGE`, `VIDEO`, or `CAROUSEL`. Determined by mapping the integer `media_type` field in the API response.
+</ResponseField>
+
+<ResponseField name="caption" type="String">
+  The post caption text, sourced from `caption.text` in the API response. `null` if no caption was set.
+</ResponseField>
+
+<ResponseField name="likes" type="int">
+  The current like count for the post, sourced from `like_count`.
+</ResponseField>
+
+<ResponseField name="comments" type="int">
+  The total comment count for the post, sourced from `comment_count`.
+</ResponseField>
+
+<ResponseField name="download_url" type="String[]">
+  An array of direct image/video URLs for download. Contains one element for `IMAGE` posts (the highest-resolution candidate from `image_versions2`), and one element per slide for `CAROUSEL` posts. `null` for `VIDEO` posts that do not expose `image_versions2`.
+</ResponseField>
+
+---
+
+## Static method
+
+### `Post.getPost(String url)`
+
+A static convenience method that fetches post data using the public GraphQL endpoint, without requiring a mobile auth token. Suitable for reading public post metadata from unauthenticated contexts.
+
+```java Post.java
+PostData data = Post.getPost("https://www.instagram.com/p/ABC123xyz/");
+System.out.println(data.caption);
+System.out.println(data.likes);
+```
+
+<ParamField path="url" type="string" required>
+  The full URL of the Instagram post. The shortcode is extracted from the `/p/<shortcode>/` segment and used in the GraphQL variables payload.
+</ParamField>
+
+**Returns** — `PostData`
+
+**Throws** — `InstagramException`
+
+---
+
+## `Post` fields
+
+In addition to all `PostData` fields, `Post` exposes:
+
+<ResponseField name="hasMore" type="boolean">
+  Indicates whether additional pages are available in a paginatable context (e.g., when iterating a feed). Set externally by paginators.
+</ResponseField>
+
+---
+
+## `Post` methods
+
+All methods below require the auth token bound at construction time.
+
+---
+
+### `like()`
+
+Sends a like on the post on behalf of the authenticated user.
+
+```java Post.java
+Post post = client.getPost("https://www.instagram.com/p/ABC123xyz/");
+post.like();
+```
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`
+
+---
+
+### `dislike()`
+
+Removes a previously placed like from the post.
+
+```java Post.java
+post.dislike();
+```
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`
+
+---
+
+### `comment(String comment)`
+
+Posts a comment on this media item.
+
+```java Post.java
+post.comment("Great shot!");
+```
+
+<ParamField path="comment" type="string" required>
+  The comment text to post. Must not be null (`@NotNull`). Sent as the `comment_text` field in the request body.
+</ParamField>
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`
+
+---
+
+### `likers()`
+
+Fetches the list of usernames of accounts that have liked this post.
+
+```java Post.java
+List<String> likers = post.likers();
+for (String username : likers) {
+    System.out.println(username);
+}
+```
+
+**Returns** — `List<String>` — a list of usernames of accounts that liked the post.
+
+**Throws** — `InstagramException`
+
+---
+
+### `getComments()`
+
+Returns a `CommentPaginator` for lazily iterating through comments on this post. No network request is made until the paginator is advanced.
+
+```java Post.java
+CommentPaginator comments = post.getComments();
+while (comments.hasNext()) {
+    List<Comment> page = comments.next();
+    for (Comment comment : page) {
+        System.out.println(comment);
+    }
+}
+```
+
+**Returns** — `CommentPaginator`
+
+---
+
+### `toString()`
+
+Returns a human-readable representation of the key post fields for logging and debugging.
+
+```java Post.java
+System.out.println(post.toString());
+// Post{id='1234567890', shortcode='ABC123xyz', download_url='[https://...]', caption='...', likes=42, comments=7}
+```

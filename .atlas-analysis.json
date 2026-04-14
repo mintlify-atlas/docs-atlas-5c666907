@@ -1,0 +1,122 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "JxInsta",
+  "projectDescription": "An object-oriented Java library for the Instagram Private API, supporting profile management, direct messaging, posts, stories, and automation without requiring official API tokens.",
+  "theme": "luma",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "authentication/login",
+              "authentication/session-caching",
+              "authentication/challenges"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/profiles",
+              "guides/posts",
+              "guides/direct-messages",
+              "guides/stories-highlights",
+              "guides/paginators",
+              "guides/public-apis"
+            ]
+          },
+          {
+            "group": "Best Practices",
+            "pages": [
+              "best-practices/rate-limits",
+              "best-practices/error-handling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Mobile API",
+            "pages": [
+              "api/mobile/jxinsta",
+              "api/mobile/profile",
+              "api/mobile/post",
+              "api/mobile/direct"
+            ]
+          },
+          {
+            "group": "Web API",
+            "pages": [
+              "api/web/jxinsta",
+              "api/web/profile",
+              "api/web/post",
+              "api/web/public-apis"
+            ]
+          },
+          {
+            "group": "Core Classes",
+            "pages": [
+              "api/core/instagram-exception",
+              "api/core/paginators"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Two API modules: Mobile (token-based) and Web (session/cookie-based)",
+    "Object-oriented design with Profile, Post, Thread, and Story classes",
+    "Direct messaging: send/receive text and image messages",
+    "Paginator pattern for feeds, posts, followers, comments, and messages",
+    "Public APIs for unauthenticated access to post and profile info",
+    "Session caching to reuse authentication without re-logging in",
+    "Hashtag search and scraping via Web API",
+    "Story and highlight fetching for any user",
+    "Follow, unfollow, block, like, comment, and post picture actions",
+    "Structured InstagramException with categorized error reasons"
+  ],
+  "publicApiSurface": [
+    "JxInsta(String username, String password) — Mobile & Web constructor",
+    "JxInsta.getInstance(String auth) — Mobile: create from existing token",
+    "JxInsta.getInstance(String session, String crsf) — Web: create from cookies",
+    "JxInsta.getProfile(String username) — Fetch a user's Profile",
+    "JxInsta.getFeed() / getFeedPosts(String cursor) — Paginated home feed",
+    "JxInsta.getStories() / getFeedStories() — Feed story tray",
+    "JxInsta.postPicture(InputStream, String, boolean) — Upload a photo post",
+    "JxInsta.getPost(String url) — Fetch a Post by URL",
+    "JxInsta.search(String query) — Search for users",
+    "JxInsta.getDirectInbox(int maxThreads, int maxMessages) — DM inbox (Mobile)",
+    "Profile.getPosts() / getPosts(String cursor) — User's posts paginator",
+    "Profile.getFollowers() / getFollowers(String cursor) — Followers paginator",
+    "Profile.getFollowings() / getFollowings(String cursor) — Followings paginator",
+    "Profile.getStory() — Active stories for a user",
+    "Profile.getHighlights() — Story highlights for a user",
+    "Profile.follow() / unfollow() / block()",
+    "Post.like() / dislike() / comment(String) / likers()",
+    "Post.getComments() — CommentPaginator",
+    "Thread.sendMessage(String) / sendImage(InputStream, String)",
+    "Thread.getMessages() — MessagePaginator",
+    "Thread.delete() / markSeen()",
+    "PublicAPIs.getPostInfo(String url) — No-login post data",
+    "PublicAPIs.getProfileInfo(String username) — No-login profile data",
+    "PublicAPIs.getPosts(String pk, int count, String cursor) — No-login user posts",
+    "PublicAPIs.hashtagSearch(String tag, String cursor) — Hashtag paginator",
+    "InstagramException.getReason() — Categorized error enum"
+  ]
+}

@@ -1,0 +1,206 @@
+---
+title: 'Mobile Profile and ProfileData class reference'
+description: 'API reference for com.jxinsta.mobile.Profile and ProfileData — public fields like username and followers, plus getPosts, follow, unfollow, and block methods.'
+---
+
+`ProfileData` is the data carrier for Instagram user information returned by the mobile API. `Profile` extends `ProfileData` and adds action methods that operate on the authenticated session — such as following, unfollowing, blocking, and fetching a user's posts, stories, and highlights. You obtain a `Profile` instance from `JxInsta.getProfile(username)`, which populates all fields and binds the auth token for subsequent calls.
+
+---
+
+## `ProfileData` fields
+
+`ProfileData` is populated from the raw JSON object returned by the Instagram user info endpoint. All fields are public and set in the constructor.
+
+<ResponseField name="username" type="String">
+  The account's Instagram username (the handle shown after `@`).
+</ResponseField>
+
+<ResponseField name="pk" type="String">
+  The user's unique numeric primary key as returned by the API. Resolved from `pk_id`, `pk`, or `id` in that order of preference.
+</ResponseField>
+
+<ResponseField name="name" type="String">
+  The user's display name (full name), sourced from the `full_name` field.
+</ResponseField>
+
+<ResponseField name="biography" type="String">
+  The text content of the user's profile bio.
+</ResponseField>
+
+<ResponseField name="profilePicURL" type="String">
+  The URL of the user's current profile picture, sourced from `profile_pic_url`.
+</ResponseField>
+
+<ResponseField name="isPrivate" type="boolean">
+  `true` if the account is set to private, `false` if it is public.
+</ResponseField>
+
+<ResponseField name="isVerified" type="boolean">
+  `true` if the account has a verified badge.
+</ResponseField>
+
+<ResponseField name="isBusinessAccount" type="boolean">
+  `true` if the account is registered as a business profile, sourced from `is_business`.
+</ResponseField>
+
+<ResponseField name="posts" type="int">
+  Total number of media posts published by the account, sourced from `media_count`.
+</ResponseField>
+
+<ResponseField name="followers" type="int">
+  The account's current follower count, sourced from `follower_count`.
+</ResponseField>
+
+<ResponseField name="followings" type="int">
+  The number of accounts the user is following, sourced from `following_count`.
+</ResponseField>
+
+---
+
+### `toString()`
+
+Returns a human-readable representation of all `ProfileData` fields, useful for logging and debugging.
+
+```java ProfileData.java
+Profile profile = client.getProfile("testuser");
+System.out.println(profile.toString());
+// ProfileData{username='testuser', pk='123456789', name='Test User', ...}
+```
+
+---
+
+## `Profile` methods
+
+`Profile` extends `ProfileData` and requires an auth token. All methods below use the token bound during construction.
+
+---
+
+### `getPosts()`
+
+Returns a `PostPaginator` for lazily iterating through all media posts published by this user. No network request is made until the paginator is advanced.
+
+```java Profile.java
+Profile profile = client.getProfile("natgeo");
+PostPaginator paginator = profile.getPosts();
+
+while (paginator.hasNext()) {
+    List<Post> page = paginator.next();
+    for (Post post : page) {
+        System.out.println(post.shortcode + " — " + post.likes + " likes");
+    }
+}
+```
+
+**Returns** — `PostPaginator`
+
+---
+
+### `getFollowers()`
+
+Returns a `ProfilePaginator` for lazily iterating through the user's follower list. Each page yields a batch of `ProfileData` objects.
+
+```java Profile.java
+ProfilePaginator followers = profile.getFollowers();
+while (followers.hasNext()) {
+    List<Profile> page = followers.next();
+    for (Profile follower : page) {
+        System.out.println(follower.username);
+    }
+}
+```
+
+**Returns** — `ProfilePaginator`
+
+---
+
+### `getFollowings()`
+
+Returns a `ProfilePaginator` for lazily iterating through the list of accounts this user follows.
+
+```java Profile.java
+ProfilePaginator followings = profile.getFollowings();
+while (followings.hasNext()) {
+    List<Profile> page = followings.next();
+    for (Profile following : page) {
+        System.out.println(following.username);
+    }
+}
+```
+
+**Returns** — `ProfilePaginator`
+
+---
+
+### `getStory()`
+
+Fetches the currently active story items for this user. Returns an empty list if the user has no active stories or if the `items` key is absent from the API response.
+
+```java Profile.java
+Profile profile = client.getProfile("natgeo");
+List<Story> stories = profile.getStory();
+for (Story story : stories) {
+    System.out.println(story);
+}
+```
+
+**Returns** — `List<Story>`
+
+**Throws** — `InstagramException`
+
+---
+
+### `getHighlights()`
+
+Fetches all story items stored in this user's highlight reels. Items from every highlight tray are flattened into a single list.
+
+```java Profile.java
+List<Story> highlights = profile.getHighlights();
+System.out.println("Total highlight items: " + highlights.size());
+```
+
+**Returns** — `List<Story>`
+
+**Throws** — `InstagramException`
+
+---
+
+### `follow()`
+
+Sends a follow request to this user. For private accounts this creates a pending request; for public accounts the follow is immediate.
+
+```java Profile.java
+Profile profile = client.getProfile("targetuser");
+profile.follow();
+```
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`
+
+---
+
+### `unfollow()`
+
+Unfollows this user on behalf of the authenticated account.
+
+```java Profile.java
+profile.unfollow();
+```
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`
+
+---
+
+### `block()`
+
+Blocks this user, preventing them from viewing the authenticated account's profile and posts.
+
+```java Profile.java
+profile.block();
+```
+
+**Returns** — `void`
+
+**Throws** — `InstagramException`
